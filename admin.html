@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Journal Admin</title>
+<style>
+.mut{color:#9aa6b6;font-size:14px}
+.sess{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.sess span{font-size:13px;padding:5px 10px;border-radius:999px;background:#0f151c;border:1px solid #222b38;color:#9aa6b6}
+.sess span.live{background:#12281c;border-color:#1f5a38;color:#4ade80}
+.ok{color:#4ade80}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="auth" class="card narrow" hidden>
+  <h2>Admin login</h2>
+  <label>Email<input id="em" type="email" autocomplete="email"></label>
+  <label style="margin-top:10px">Password<input id="pw" type="password" autocomplete="current-password"></label>
+  <div class="row"><button id="login">Login</button></div>
+  <p class="err" id="err"></p>
+</div>
+
+<div id="main" hidden>
+  <div class="top"><h2 style="margin:0">Admin panel</h2><button id="logout" class="alt">Logout</button></div>
+
+  <div class="card grid">
+    <div class="stat"><b id="aU">0</b><span>Users</span></div>
+    <div class="stat"><b id="aN">0</b><span>Total trades</span></div>
+    <div class="stat"><b id="aR">0%</b><span>Overall win rate</span></div>
+    <div class="stat"><b id="aP">$0.00</b><span>Overall net P&amp;L</span></div>
+  </div>
+
+  <div class="card">
+    <h3>🏆 Leaderboard contest</h3>
+    <p class="mut">Users see this on the home banner and the Leaderboard tab. You choose who is in the top 3.</p>
+    <div class="grid">
+      <label>Prize per winner ($)<input id="lbPrize" type="number" value="2000"></label>
+      <label>Contest ends on<input id="lbEnd" type="date"></label>
+    </div>
+    <div class="row"><button id="lbOnBtn" class="alt" style="width:auto"></button><button id="lbSetSave" style="width:auto">Save contest settings</button></div>
+
+    <h3 style="margin-top:18px">Top 3 winners</h3>
+    <div class="grid">
+      <label>#1 Name<input id="lbN1" maxlength="30"></label><label>#1 Profit ($)<input id="lbP1" type="number" step="0.01"></label>
+      <label>#2 Name<input id="lbN2" maxlength="30"></label><label>#2 Profit ($)<input id="lbP2" type="number" step="0.01"></label>
+      <label>#3 Name<input id="lbN3" maxlength="30"></label><label>#3 Profit ($)<input id="lbP3" type="number" step="0.01"></label>
+    </div>
+    <div class="row"><button id="lbSave">Save top 3</button></div>
+    <p class="err" id="lbErr"></p>
+
+    <h3 style="margin-top:18px">Ranking from user data</h3>
+    <label style="max-width:200px">Account<select id="lbAcc"><option>All</option><option>Real</option><option>Demo</option></select></label>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>User</th><th>Trades</th><th>Net P&amp;L</th><th>Set as</th></tr></thead>
+      <tbody id="lbRank"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h3>Signals group</h3>
+    <p class="mut" id="gsched"></p>
+    <div class="sess" id="gcount"></div>
+
+    <div class="row" style="margin-top:0"><button id="gopen" class="alt" style="width:auto"></button></div>
+    <p class="mut">By default users can only read the group. Use the Chat column in the Users table to let a user send messages, or open chat for all Pro users with the button above.</p>
+
+    <h3 style="margin-top:18px">Post a signal</h3>
+    <div class="grid">
+      <label>Asset<input id="sAsset" list="sAssets" placeholder="EUR/USD"></label>
+      <datalist id="sAssets"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/CAD</option><option>Bitcoin</option><option>Gold</option></datalist>
+      <label>Direction<select id="sDir"><option>Up</option><option>Down</option></select></label>
+      <label>Entry time (optional)<input id="sEntry" placeholder="e.g. 14:05"></label>
+      <label>Expiry<select id="sExp"><option>1 min</option><option>2 min</option><option selected>5 min</option><option>15 min</option></select></label>
+    </div>
+    <label style="margin-top:10px">Note (optional)<input id="sNote" maxlength="300"></label>
+    <div class="row"><button id="sSend">Post signal</button></div>
+
+    <h3 style="margin-top:18px">Post a message</h3>
+    <label>Message to the group<input id="mTxt" maxlength="500" autocomplete="off"></label>
+    <div class="row"><button id="mSend" class="alt">Post message</button></div>
+    <p class="err" id="gerr"></p>
+
+    <h3 style="margin-top:18px">Recent posts</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Time (IST)</th><th>Type</th><th>From</th><th>Content</th><th></th></tr></thead>
+      <tbody id="gl"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h3>Users</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Email</th><th>Trades</th><th>Win rate</th><th>Net P&amp;L</th><th>Pro till</th><th>Group chat</th><th></th></tr></thead>
+      <tbody id="users"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h3>Payment requests</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Email</th><th>Time</th><th>TXID</th><th>Proof</th><th>Status</th><th></th></tr></thead>
+      <tbody id="pay"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card" id="detail" hidden>
+    <h3 id="dt"></h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Asset</th><th>Dir</th><th>Acc</th><th>Amount</th><th>Result</th><th>P&amp;L</th><th>Emotion</th><th>Note</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </div>
+</div>
+
+</div>
+<script type="module">
+import { auth, db, A, D, money, esc, pnlOf, stats, injectCSS } from "./common.js";
+injectCSS();
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, "0");
+let all = {}, profiles = {}, picked = null, unsubs = [];
+let lbData = null;
+let reqs = {}, subs = {}, perms = {}, gm = {}, chatOpen = false;
+
+// ---- Signals group config (keep in sync with index.html) ----
+const TZ = "Asia/Kolkata";
+const SESSIONS = [
+  { id: "S1", name: "Session 1", from: 14, to: 15, max: 5 }, // 2 PM - 3 PM
+  { id: "S2", name: "Session 2", from: 22, to: 23, max: 5 }  // 10 PM - 11 PM
+];
+const h12 = h => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
+const ist = ts => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(ts).map(x => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, h: (+p.hour) % 24, m: +p.minute };
+};
+const sessOf = ts => { const h = ist(ts).h; return SESSIONS.find(s => h >= s.from && h < s.to) || null; };
+const tmFmt = ts => { const p = ist(ts); return `${p.date.slice(5)} ${pad(p.h)}:${pad(p.m)}`; };
+
+$("#login").onclick = () => A.signInWithEmailAndPassword(auth, $("#em").value, $("#pw").value).catch(e => $("#err").textContent = e.message);
+$("#logout").onclick = () => A.signOut(auth);
+
+A.onAuthStateChanged(auth, async u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  $("#main").hidden = true; $("#auth").hidden = !!u && false;
+  if (!u) { $("#auth").hidden = false; return; }
+  const ok = (u.email || "").toLowerCase() === "muipui@gmail.com" || (await D.get(D.ref(db, "admins/" + u.uid))).val() === true;
+  if (!ok) {
+    $("#auth").hidden = false;
+    $("#err").textContent = "This account is not an admin. In Firebase, set admins/" + u.uid + " = true.";
+    return;
+  }
+  $("#auth").hidden = true; $("#main").hidden = false;
+  unsubs.push(D.onValue(D.ref(db, "trades"), s => { all = s.val() || {}; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "profiles"), s => { profiles = s.val() || {}; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "payreq"), s => { reqs = s.val() || {}; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "subs"), s => { subs = s.val() || {}; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "chatperm"), s => { perms = s.val() || {}; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "group/messages"), s => { gm = s.val() || {}; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "group/settings/chatOpen"), s => { chatOpen = s.val() === true; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "leaderboard"), s => { lbData = s.val(); fillLb(); render(); }));
+});
+
+const list = uid => Object.entries(all[uid] || {}).map(([id, t]) => ({ id, ...t })).sort((a, b) => b.time.localeCompare(a.time));
+const cls = n => n >= 0 ? "win" : "loss";
+
+window.pick = uid => { picked = uid; render(); $("#detail").scrollIntoView({ behavior: "smooth" }); };
+window.delTrade = (uid, id) => confirm("Delete this trade?") && D.remove(D.ref(db, `trades/${uid}/${id}`));
+window.delUser = uid => confirm("Delete all trade data of this user?") && D.remove(D.ref(db, `trades/${uid}`)).then(() => { if (picked === uid) picked = null; });
+
+window.approve = async uid => {
+  if (!confirm("Did you check the 20 USDT payment on TronScan? Approve?")) return;
+  const base = Math.max(Date.now(), subs[uid]?.until || 0);
+  await D.set(D.ref(db, "subs/" + uid), { until: base + 365 * 864e5, approvedAt: Date.now() });
+  await D.update(D.ref(db, "payreq/" + uid), { status: "approved" });
+};
+window.reject = uid => D.update(D.ref(db, "payreq/" + uid), { status: "rejected" });
+window.revoke = uid => confirm("Cancel this user's subscription?") && D.remove(D.ref(db, "subs/" + uid));
+
+// ---- Leaderboard contest ----
+const maskName = e => { const n = (e || "user").split("@")[0]; return n.slice(0, 3) + "***"; };
+function fillLb() {
+  const st = (lbData && lbData.settings) || {}, top = (lbData && lbData.top) || {};
+  const set = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v == null ? "" : v; };
+  set("#lbPrize", st.prize || 2000); set("#lbEnd", st.endsAt || "");
+  [1, 2, 3].forEach(i => { const r = top["r" + i] || {}; set("#lbN" + i, r.name); set("#lbP" + i, r.profit); });
+  $("#lbOnBtn").textContent = st.on ? "Contest: ON (click to turn off)" : "Contest: OFF (click to turn on)";
+}
+$("#lbOnBtn").onclick = () => D.set(D.ref(db, "leaderboard/settings/on"), !(lbData && lbData.settings && lbData.settings.on));
+$("#lbSetSave").onclick = async () => {
+  $("#lbErr").textContent = "";
+  try {
+    await D.update(D.ref(db, "leaderboard/settings"), { prize: +$("#lbPrize").value || 2000, endsAt: $("#lbEnd").value || "" });
+    $("#lbErr").textContent = "Settings saved.";
+  } catch (e) { $("#lbErr").textContent = e.message; }
+};
+$("#lbSave").onclick = async () => {
+  $("#lbErr").textContent = "";
+  const top = { updated: Date.now() };
+  [1, 2, 3].forEach(i => {
+    const name = $("#lbN" + i).value.trim(), pv = $("#lbP" + i).value;
+    if (name) top["r" + i] = { name, profit: +pv || 0 };
+  });
+  try { await D.set(D.ref(db, "leaderboard/top"), top); $("#lbErr").textContent = "Top 3 saved."; }
+  catch (e) { $("#lbErr").textContent = e.message; }
+};
+window.fillRank = (r, u, net) => { $("#lbN" + r).value = maskName(profiles[u]?.email); $("#lbP" + r).value = net.toFixed(2); };
+$("#lbAcc").onchange = () => render();
+function renderLbRank() {
+  const a = $("#lbAcc").value;
+  const rows = [...new Set([...Object.keys(all), ...Object.keys(profiles)])].map(u => {
+    const L = list(u).filter(t => a === "All" || t.acc === a), x = stats(L);
+    return { u, n: x.n, net: x.net };
+  }).filter(r => r.n > 0).sort((p, q) => q.net - p.net);
+  $("#lbRank").innerHTML = rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(profiles[r.u]?.email || r.u)}</td><td>${r.n}</td><td class="${cls(r.net)}">${money(r.net)}</td>` +
+    `<td>${[1, 2, 3].map(k => `<button class="alt" style="width:auto;padding:4px 10px" onclick="fillRank(${k},'${r.u}',${r.net})">#${k}</button>`).join(" ")}</td></tr>`).join("") || `<tr><td colspan="5">No trades yet.</td></tr>`;
+}
+
+// ---- Group chat permission ----
+window.togChat = uid => perms[uid] === true ? D.remove(D.ref(db, "chatperm/" + uid)) : D.set(D.ref(db, "chatperm/" + uid), true);
+$("#gopen").onclick = () => D.set(D.ref(db, "group/settings/chatOpen"), !chatOpen);
+
+// ---- Post signals and messages ----
+const gerr = t => $("#gerr").textContent = t || "";
+const counts = () => {
+  const today = ist(Date.now()).date, c = Object.fromEntries(SESSIONS.map(s => [s.id, 0]));
+  Object.values(gm).forEach(m => { if (m.type === "signal" && m.session in c && ist(m.ts).date === today) c[m.session]++; });
+  return c;
+};
+
+$("#sSend").onclick = async () => {
+  gerr();
+  const asset = $("#sAsset").value.trim();
+  if (!asset) return gerr("Enter the asset.");
+  const now = Date.now(), cur = sessOf(now), c = counts();
+  if (!cur && !confirm("No signal session is running right now. Post anyway?")) return;
+  if (cur && c[cur.id] >= cur.max && !confirm(`${cur.name} already has ${c[cur.id]} of ${cur.max} signals. Post anyway?`)) return;
+  const b = $("#sSend"); b.disabled = true;
+  try {
+    await D.push(D.ref(db, "group/messages"), {
+      type: "signal", uid: auth.currentUser.uid, name: "Admin", asset, dir: $("#sDir").value,
+      entry: $("#sEntry").value.trim(), expiry: $("#sExp").value, note: $("#sNote").value.trim(),
+      session: cur ? cur.id : "", ts: now
+    });
+    $("#sAsset").value = ""; $("#sEntry").value = ""; $("#sNote").value = "";
+  } catch (e) { gerr(e.message); }
+  b.disabled = false;
+};
+
+$("#mSend").onclick = async () => {
+  gerr();
+  const text = $("#mTxt").value.trim().slice(0, 500);
+  if (!text) return;
+  const b = $("#mSend"); b.disabled = true;
+  try {
+    await D.push(D.ref(db, "group/messages"), { type: "admin", uid: auth.currentUser.uid, name: "Admin", text, ts: Date.now() });
+    $("#mTxt").value = "";
+  } catch (e) { gerr(e.message); }
+  b.disabled = false;
+};
+window.delMsg = id => confirm("Delete this post?") && D.remove(D.ref(db, "group/messages/" + id));
+
+function renderGroup() {
+  $("#gsched").textContent = "Daily plan: 10 signals. " + SESSIONS.map(s => `${s.name}: ${s.max} signals, ${h12(s.from)} to ${h12(s.to)}`).join(". ") + " (IST)";
+  const c = counts(), cur = sessOf(Date.now());
+  $("#gcount").innerHTML = SESSIONS.map(s => `<span class="${cur && cur.id === s.id ? "live" : ""}">${esc(s.name)} today: ${c[s.id]} / ${s.max}${cur && cur.id === s.id ? " (live now)" : ""}</span>`).join("");
+  $("#gopen").textContent = chatOpen ? "Everyone can chat: ON (click to turn off)" : "Everyone can chat: OFF (click to turn on)";
+  const rows = Object.entries(gm).map(([id, m]) => ({ id, ...m })).sort((a, b) => b.ts - a.ts).slice(0, 60);
+  $("#gl").innerHTML = rows.map(m => {
+    const body = m.type === "signal"
+      ? `${esc(m.asset)} ${m.dir === "Up" ? "▲ Up" : "▼ Down"}, expiry ${esc(m.expiry)}${m.entry ? ", entry " + esc(m.entry) : ""}${m.note ? " - " + esc(m.note) : ""}`
+      : esc(m.text);
+    const from = m.type === "msg" ? esc(profiles[m.uid]?.email || m.name || m.uid) : "Admin";
+    return `<tr><td>${tmFmt(m.ts)}</td><td>${esc(m.type)}</td><td>${from}</td><td>${body}</td><td><button class="del" onclick="delMsg('${m.id}')">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="5">No posts yet.</td></tr>`;
+}
+
+function render() {
+  const uids = [...new Set([...Object.keys(all), ...Object.keys(profiles)])];
+  const every = uids.flatMap(u => list(u));
+  const s = stats(every);
+  $("#aU").textContent = uids.length; $("#aN").textContent = s.n; $("#aR").textContent = s.rate + "%";
+  $("#aP").textContent = money(s.net); $("#aP").className = cls(s.net);
+  renderGroup();
+  renderLbRank();
+
+  $("#users").innerHTML = uids.map(u => {
+    const x = stats(list(u)), pro = subs[u]?.until > Date.now(), can = perms[u] === true;
+    return `<tr class="pick" onclick="pick('${u}')"><td>${esc(profiles[u]?.email || u)}</td><td>${x.n}</td><td>${x.rate}%</td>
+<td class="${cls(x.net)}">${money(x.net)}</td>
+<td>${pro ? new Date(subs[u].until).toLocaleDateString() + ` <button class="del" onclick="event.stopPropagation();revoke('${u}')">Revoke</button>` : "-"}</td>
+<td>${can ? `<span class="ok">Allowed</span> <button class="del" onclick="event.stopPropagation();togChat('${u}')">Block</button>` : `<button onclick="event.stopPropagation();togChat('${u}')">Allow</button>`}</td>
+<td><button class="del" onclick="event.stopPropagation();delUser('${u}')">Delete data</button></td></tr>`;
+  }).join("") || `<tr><td colspan="7">No users yet.</td></tr>`;
+
+  const rs = Object.entries(reqs).sort((a, b) => (b[1].status === "pending") - (a[1].status === "pending") || (b[1].time || "").localeCompare(a[1].time || ""));
+  $("#pay").innerHTML = rs.map(([u, r]) => `<tr><td>${esc(r.email)}</td><td>${esc((r.time || "").replace("T", " ").slice(0, 16))}</td><td>${esc(r.txid || "-")}</td>
+<td><a href="${esc(r.shot)}" target="_blank" rel="noopener">screenshot</a></td><td>${esc(r.status)}</td>
+<td>${r.status === "pending" ? `<button onclick="approve('${u}')">Approve</button> <button class="del" onclick="reject('${u}')">Reject</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">No requests.</td></tr>`;
+
+  $("#detail").hidden = !picked;
+  if (!picked) return;
+  $("#dt").textContent = "Trades of " + (profiles[picked]?.email || picked);
+  $("#rows").innerHTML = list(picked).map(t => {
+    const p = pnlOf(t);
+    return `<tr><td>${esc(t.time.replace("T", " "))}</td><td>${esc(t.asset)}</td><td>${t.dir}</td><td>${t.acc}</td><td>${money(t.amount)}</td>
+<td class="${t.result === "Win" ? "win" : t.result === "Loss" ? "loss" : ""}">${t.result}</td><td class="${cls(p)}">${money(p)}</td><td>${esc(t.emotion)}</td>
+<td>${esc(t.note)} ${t.shot ? `<a href="${esc(t.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td>
+<td><button class="del" onclick="delTrade('${picked}','${t.id}')">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="10">This user has no trades.</td></tr>`;
+}
+</script>
+</body>
+</html>

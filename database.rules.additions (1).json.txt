@@ -1,0 +1,24 @@
+{
+  "_comment": "ADD these two blocks inside your existing rules -> { \"rules\": { ... } }. Keep your current rules for admins, trades, profiles, payreq and subs as they are.",
+
+  "group": {
+    ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('subs/' + auth.uid + '/until').val() > now)",
+    "messages": {
+      "$id": {
+        ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || (!data.exists() && newData.exists() && root.child('subs/' + auth.uid + '/until').val() > now && (root.child('chatperm/' + auth.uid).val() === true || root.child('group/settings/chatOpen').val() === true)))",
+        ".validate": "newData.hasChildren(['type','uid','ts']) && ((root.child('admins/' + auth.uid).val() === true) || (newData.child('type').val() === 'msg' && newData.child('uid').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500 && newData.child('name').isString() && newData.child('name').val().length <= 20))"
+      }
+    },
+    "settings": {
+      ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+    }
+  },
+
+  "chatperm": {
+    ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+    }
+  }
+}
