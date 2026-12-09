@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olymp Trade Journal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+.lbbanner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:16px 18px;border-radius:14px;border:1px solid #b8892e;background:linear-gradient(135deg,#3a2a08,#1c1a3a);color:#ffe9b0}
+.lbbanner b{color:#ffd24a}
+.lbbanner .t{font-size:15px;line-height:1.5;flex:1;min-width:220px}
+.lbbanner button{width:auto;background:#ffd24a;color:#1b1400;font-weight:700}
+.lbrow{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;border:1px solid #2a3358;margin-top:10px;background:#0c1224}
+.lbrow .rk{font-size:26px;width:36px;text-align:center}
+.lbrow .nm{flex:1;font-weight:600;font-size:16px}
+.lbrow .pf{font-weight:700;font-size:16px}
+.lbrow .pz{font-size:12px;color:#ffd24a}
+.lbrow.r1{border-color:#ffd24a}
+</style>
+</head>
+<body class="j">
+
+<div id="auth" class="card narrow" hidden>
+  <h2>Olymp Trade Journal</h2>
+  <label>Email<input id="em" type="email" autocomplete="email"></label>
+  <label style="margin-top:10px">Password<input id="pw" type="password" autocomplete="current-password"></label>
+  <div class="row"><button id="login">Login</button><button id="signup" class="alt">Sign up</button></div>
+  <p class="err" id="err"></p>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside class="side">
+    <div class="logo">Olymp Journal</div>
+    <nav id="nav">
+      <button data-v="cal" class="on">▦ Calendar</button>
+      <button data-v="trades">↗ Trades</button>
+      <button data-v="over">◔ Overview</button>
+      <button data-v="risk">◈ Risk 🔒</button>
+      <button data-v="group">✉ Group 🔒</button>
+      <button data-v="dm">💬 Support<i id="dmBdg" class="bdg" hidden></i></button>
+      <button data-v="lb">🏆 Leaderboard</button>
+      <button data-v="set">⚙ Settings</button>
+    </nav>
+  </aside>
+
+  <main>
+    <div id="banner" class="lbbanner" hidden></div>
+    <div class="bar"><select id="acc"><option>All</option><option>Demo</option><option>Real</option></select></div>
+    <div id="warn" class="warn" hidden></div>
+
+    <section id="v-cal">
+      <div class="calwrap">
+        <div>
+          <h2 id="mlabel" style="font-size:28px;margin:0"></h2>
+          <div class="hd">
+            <div><span class="mut">Monthly P&amp;L</span><div class="big" id="mpnl"></div></div>
+            <div class="nav2"><button id="prev" aria-label="Previous month">‹</button><button id="today">Today</button><button id="next" aria-label="Next month">›</button></div>
+          </div>
+          <div class="cal head"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>
+          <div class="cal" id="grid"></div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span>Balance</span><b id="kBal"></b></div>
+          <div class="kpi"><span>Win rate</span><b id="kW" class="green"></b></div>
+          <div class="kpi"><span>Avg trade</span><b id="kA"></b></div>
+          <div class="kpi"><span>Best day</span><b id="kB"></b></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-trades" hidden>
+      <form id="f" class="card">
+        <h3>New trade</h3>
+        <div class="grid">
+          <label>Date &amp; time<input id="time" type="datetime-local" required></label>
+          <label>Asset<input id="asset" list="assets" placeholder="EUR/USD" required></label>
+          <datalist id="assets"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/CAD</option><option>Bitcoin</option><option>Gold</option></datalist>
+          <label>Direction<select id="dir"><option>Up</option><option>Down</option></select></label>
+          <label>Account<select id="ac"><option>Demo</option><option>Real</option></select></label>
+          <label>Amount ($)<input id="amt" type="number" min="0" step="0.01" required></label>
+          <label>Payout %<input id="pay" type="number" min="0" value="80" required></label>
+          <label>Result<select id="res"><option>Win</option><option>Loss</option><option>Draw</option></select></label>
+          <label>Emotion<select id="emo"><option>Calm</option><option>Confident</option><option>FOMO</option><option>Revenge</option><option>Fear</option></select></label>
+          <label>Strategy<input id="str" placeholder="Support/Resistance"></label>
+          <label>Screenshot<input id="img" type="file" accept="image/*"></label>
+        </div>
+        <label style="margin-top:10px">Notes<textarea id="note" rows="2"></textarea></label>
+        <div class="row"><button id="save">Save trade</button></div>
+        <p class="err" id="ferr"></p>
+      </form>
+      <div class="card">
+        <h3>History</h3>
+        <button id="chip" class="alt" style="width:auto;margin-bottom:10px" hidden></button>
+        <div class="scroll"><table>
+          <thead><tr><th>Time</th><th>Asset</th><th>Dir</th><th>Acc</th><th>Amount</th><th>Result</th><th>P&amp;L</th><th>Emotion</th><th>Strategy</th><th>Note</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="v-over" hidden>
+      <div class="card grid">
+        <div class="stat"><b id="sB"></b><span>Balance</span></div>
+        <div class="stat"><b id="sN"></b><span>Trades</span></div>
+        <div class="stat"><b id="sR"></b><span>Win rate</span></div>
+        <div class="stat"><b id="sP"></b><span>Net P&amp;L</span></div>
+        <div class="stat"><b id="sS"></b><span>Current streak</span></div>
+      </div>
+      <div class="card" style="flex:1;display:flex;flex-direction:column"><h3>Equity curve</h3><div style="position:relative;flex:1;min-height:280px"><canvas id="chart"></canvas></div></div>
+    </section>
+
+    <section id="v-pay" hidden>
+      <div class="card" style="max-width:520px;width:100%;margin:4vh auto 0">
+        <h3>🔒 Pro subscription</h3>
+        <p class="mut">The Risk calculator and the Signals Group need a yearly Pro subscription: <b>inr 2000 / year</b></p>
+        <div id="paystate"></div>
+        <div id="payform">
+          <p>1. Send exactly <b>2000 inr</b>. upi id: <b></b> only.</p>
+          <div class="row" style="margin-top:0"><input id="wal" readonly><button id="copyw" class="alt" style="width:auto">Copy</button></div>
+          <p>2. Upload a screenshot of the payment</p>
+          <input id="pimg" type="file" accept="image/*">
+          <label style="margin-top:10px">TXID (optional)<input id="ptx"></label>
+          <div class="row"><button id="psend">Submit for approval</button></div>
+          <p class="err" id="perr"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-risk" hidden>
+      <div class="card">
+        <h3>Risk calculator</h3>
+        <label style="max-width:360px"><span id="rBl">Total account balance ($)</span><input id="rB" type="number" min="0" step="0.01" placeholder="Enter your total balance"></label>
+        <p class="mut" id="rnote"></p>
+      </div>
+      <div id="riskbody"></div>
+      <div class="card">
+        <h3>Daily summary</h3>
+        <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap;margin-top:0">
+          <input id="dsel" type="date" style="width:auto"><button id="dtoday" class="alt" style="width:auto">Today</button>
+        </div>
+        <p class="mut" style="margin-bottom:0">Pick any date, or tap a row in the day-by-day table to open that day. It updates by itself as you add trades.</p>
+      </div>
+      <div id="daybody"></div>
+    </section>
+
+    <section id="v-group" hidden>
+      <div class="card chatcard">
+        <div class="ghead">
+          <div><h3 style="margin:0">Signals Group</h3><div class="mut" id="gsched"></div></div>
+          <div class="gstat" id="gstat"></div>
+        </div>
+        <div class="gmsgs" id="gmsgs"></div>
+        <form id="gform" class="gform">
+          <input id="gtxt" maxlength="500" autocomplete="off" placeholder="Type a message">
+          <button id="gsend" style="width:auto">Send</button>
+        </form>
+        <p class="err" id="gerr"></p>
+      </div>
+    </section>
+
+    <section id="v-dm" hidden>
+      <div class="card chatcard">
+        <div class="ghead"><div><h3 style="margin:0">💬 Message the admin</h3><div class="mut">Private chat. Only you and the admin can see it. You will get a notification when the admin replies.</div></div></div>
+        <div class="gmsgs" id="dmmsgs"></div>
+        <form id="dmform" class="gform">
+          <input id="dmtxt" maxlength="1000" autocomplete="off" placeholder="Type your message">
+          <button id="dmsend" style="width:auto">Send</button>
+        </form>
+        <p class="err" id="dmerr"></p>
+      </div>
+    </section>
+
+    <section id="v-lb" hidden>
+      <div class="card">
+        <h3 style="margin:0">🏆 Trading Contest Leaderboard</h3>
+        <p class="mut" id="lbinfo"></p>
+        <div id="lbrows"></div>
+        <p class="mut" id="lbnote" style="margin-bottom:0"></p>
+      </div>
+    </section>
+
+    <section id="v-set" hidden>
+      <div class="card" style="max-width:380px">
+        <h3>Settings</h3>
+        <div class="row"><button id="logout" class="alt">Logout</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<style>
+.bdg{display:inline-block;width:9px;height:9px;border-radius:50%;background:#f87171;margin-left:6px;pointer-events:none;vertical-align:middle}
+.toast{position:fixed;top:14px;right:14px;z-index:20;max-width:300px;background:#12281c;border:1px solid #4ade80;color:#e6edf5;border-radius:12px;padding:12px 14px;font-size:14px;cursor:pointer;box-shadow:0 6px 24px #0008}
+@media(max-width:760px){.side nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.side nav button{width:100%;white-space:normal;line-height:1.2;padding:8px 2px;font-size:11px;text-align:center;border-radius:8px}main{padding-bottom:130px}.chatcard{height:calc(100vh - 230px)}.toast{left:10px;right:10px;max-width:none}}
+</style>
+<style>
+body.j{background:#090d12}
+.mut{color:#9aa6b6;font-size:14px}
+.green{color:#4ade80}.red{color:#f87171}
+.app{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+.side{border-right:1px solid #1b232e;padding:18px 12px;position:sticky;top:0;height:100vh}
+.logo{font-weight:700;font-size:20px;color:#4ade80;margin:0 8px 24px}
+.side nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#9aa6b6;padding:11px 12px;border-radius:8px;margin-bottom:4px;font-weight:500}
+.side nav button.on{background:#12281c;color:#4ade80}
+main{padding:22px;min-width:0;min-height:100vh;display:flex;flex-direction:column}
+main>section:not([hidden]){flex:1;display:flex;flex-direction:column}
+main>section>.card:last-child:not(:only-child){flex:1}
+.bar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.bar select{width:auto}
+.calwrap{display:grid;grid-template-columns:1fr 230px;gap:22px;flex:1}
+.calwrap>div:first-child{display:flex;flex-direction:column;min-height:0}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 0 14px}
+.big{font-size:34px;font-weight:700}
+.nav2{display:flex;gap:8px}
+.nav2 button{width:auto;padding:8px 14px;background:#0f151c;border-color:#222b38;font-weight:500}
+.cal{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal.head{text-align:center;color:#9aa6b6;font-size:13px;padding-bottom:8px}
+#grid{border:1px solid #222b38;border-radius:10px;overflow:hidden;flex:1;grid-auto-rows:minmax(84px,1fr)}
+.day{min-height:84px;padding:8px;border:1px solid #1b232e;background:#0b1016;cursor:pointer;font-size:14px}
+.day.e{cursor:default}
+.day i{display:block;font-style:normal;margin-top:10px;font-size:13px;color:#8a94b2}
+.day.w{background:#0f2418}.day.w i{color:#4ade80}
+.day.l{background:#2a1316}.day.l i{color:#f87171}
+.day:not(.e):hover{outline:1px solid #4ade80;outline-offset:-1px}
+.kpis{display:grid;gap:14px;align-content:start}
+.kpi{background:#0f151c;border:1px solid #222b38;border-radius:12px;padding:16px}
+.kpi span{color:#9aa6b6;font-size:14px}
+.kpi b{display:block;font-size:26px}
+.meter{height:8px;background:#1b232e;border-radius:4px;overflow:hidden;margin:6px 0 14px}
+.meter i{display:block;height:100%;background:#f87171}
+.meter.g i{background:#4ade80}.meter.y i{background:#facc15}.meter.r i{background:#f87171}
+.meter i{transition:width .4s}
+.mrow{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#9aa6b6}.mrow b{color:#e6edf5;font-weight:600;text-align:right}
+.gwrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.gauge{width:220px;text-align:center}.gauge svg{width:100%}
+.gauge .pct{font-size:30px;font-weight:700;margin-top:-34px}.gauge .gl{color:#9aa6b6;font-size:13px}
+.gside{flex:1;min-width:220px}
+.stt{font-size:22px;font-weight:800;letter-spacing:.5px;margin:2px 0}
+.hint{background:#0f151c;border:1px solid #222b38;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px;color:#c9d3e0}
+.zones{display:flex;justify-content:space-between;font-size:11px;color:#9aa6b6;margin-top:2px}
+@media(max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;z-index:5;border-right:0;border-top:1px solid #1b232e;background:#090d12;padding:6px}
+  .logo{display:none}
+  .side nav{display:flex}
+  .side nav button{text-align:center;padding:9px 2px;font-size:12px;margin:0}
+  main{padding:14px 10px 80px}
+  .calwrap{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr);gap:8px;grid-row:2}
+  .kpi{padding:10px}.kpi b{font-size:17px}
+  .day{min-height:58px;padding:4px;font-size:11px}
+  #grid{grid-auto-rows:minmax(58px,1fr)}
+  .day i{font-size:10px;margin-top:4px}
+  .big{font-size:26px}
+}
+.chatcard{display:flex;flex-direction:column;height:calc(100vh - 110px);min-height:420px}
+.ghead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.gstat{font-size:13px;padding:5px 10px;border-radius:999px;background:#0f151c;border:1px solid #222b38;color:#9aa6b6}
+.gstat.live{background:#12281c;border-color:#1f5a38;color:#4ade80}
+.gmsgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;min-height:0}
+.gm{max-width:min(560px,92%);align-self:flex-start;background:#0f151c;border:1px solid #222b38;border-radius:12px;padding:8px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.gm.me{align-self:flex-end;background:#12281c;border-color:#1f5a38}
+.gm .who{font-size:12px;color:#9aa6b6;margin-bottom:2px}
+.gm .who .adm{color:#4ade80;font-weight:700}
+.tm{font-size:11px;color:#6b7686;margin-top:3px;text-align:right}
+.sig{align-self:stretch;background:#0f151c;border:1px solid #222b38;border-left:4px solid #4ade80;border-radius:12px;padding:12px 14px}
+.sig.dn{border-left-color:#f87171}
+.sig .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sig .as{font-size:18px;font-weight:700}
+.sig .dr{font-weight:800;font-size:16px}
+.sig .meta{display:flex;gap:14px;flex-wrap:wrap;color:#9aa6b6;font-size:13px;margin-top:4px}
+.sig .nt{margin-top:6px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.gform{display:flex;gap:8px;margin-top:10px;align-items:center}
+.gform input{flex:1;min-width:0}
+@media(max-width:760px){
+  .chatcard{height:calc(100vh - 150px)}
+  .side nav button{font-size:11px;padding:9px 1px}
+}
+</style>
+
+<script type="module">
+import { auth, db, A, D, upload, money, esc, pnlOf, stats, injectCSS } from "./common.js";
+injectCSS();
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, "0");
+const fmt = n => (n > 0 ? "+" : "") + money(n);
+const nowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+const t0 = new Date();
+let lb = null;
+let dmMsgs = [], dmMeta = null, dmStick = true, dmReady = false, dmLastUnread = false;
+let gmsgs = [], gUnsubs = [], gOn = false, perm = false, chatOpen = false, stick = true;
+let uid, trades = [], cfg = { tot: {} }, chart, unsubs = [], view = "cal", dayF = "", ym = { y: t0.getFullYear(), m: t0.getMonth() }, selDay = "";
+
+// ---- Subscription (Risk tab + Signals Group paywall) ----
+const WALLET = "0shanti@ybl";
+let sub = null, req = null;
+const isPro = () => !!(sub && sub.until > Date.now());
+$("#wal").value = WALLET;
+$("#copyw").onclick = () => navigator.clipboard.writeText(WALLET);
+$("#psend").onclick = async () => {
+  const f = $("#pimg").files[0];
+  if (!f) { $("#perr").textContent = "Please select a screenshot."; return; }
+  const b = $("#psend"); b.disabled = true; $("#perr").textContent = "";
+  try {
+    const shot = await upload(f);
+    await D.set(D.ref(db, "payreq/" + uid), {
+      email: auth.currentUser.email, shot, txid: $("#ptx").value.trim(),
+      time: new Date().toISOString(), status: "pending"
+    });
+    $("#pimg").value = ""; $("#ptx").value = "";
+  } catch (e) { $("#perr").textContent = e.message; }
+  b.disabled = false;
+};
+
+$("#login").onclick = () => A.signInWithEmailAndPassword(auth, $("#em").value, $("#pw").value).catch(e => $("#err").textContent = e.message);
+$("#signup").onclick = () => A.createUserWithEmailAndPassword(auth, $("#em").value, $("#pw").value).catch(e => $("#err").textContent = e.message);
+$("#logout").onclick = () => A.signOut(auth);
+
+A.onAuthStateChanged(auth, u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  gUnsubs.forEach(f => f()); gUnsubs = []; gOn = false; gmsgs = []; perm = false; chatOpen = false;
+  dmMsgs = []; dmMeta = null; dmReady = false; dmLastUnread = false;
+  $("#auth").hidden = !!u; $("#app").hidden = !u;
+  if (!u) { sub = null; req = null; lb = null; return; }
+  uid = u.uid;
+  D.update(D.ref(db, "profiles/" + uid), { email: u.email });
+  unsubs.push(D.onValue(D.ref(db, "trades/" + uid), s => {
+    trades = Object.entries(s.val() || {}).map(([id, t]) => ({ id, ...t })).sort((a, b) => a.time.localeCompare(b.time));
+    render();
+  }));
+  unsubs.push(D.onValue(D.ref(db, "profiles/" + uid + "/cfg"), s => { cfg = { ...cfg, ...(s.val() || {}) }; fillCfg(); render(); }));
+  unsubs.push(D.onValue(D.ref(db, "subs/" + uid), s => { sub = s.val(); render(); }));
+  unsubs.push(D.onValue(D.ref(db, "payreq/" + uid), s => { req = s.val(); render(); }));
+  unsubs.push(D.onValue(D.ref(db, "chatperm/" + uid), s => { perm = s.val() === true; render(); }));
+  unsubs.push(D.onValue(D.ref(db, "dm/" + uid), s => {
+    dmMsgs = Object.entries(s.val() || {}).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.ts - b.ts).slice(-300);
+    dmStick = true; render();
+  }, () => {}));
+  unsubs.push(D.onValue(D.ref(db, "dmmeta/" + uid), s => {
+    dmMeta = s.val();
+    const un = !!(dmMeta && dmMeta.userUnread);
+    if (dmReady && un && !dmLastUnread) notifyDm();
+    dmLastUnread = un; dmReady = true; render();
+  }, () => {}));
+  unsubs.push(D.onValue(D.ref(db, "leaderboard"), s => { lb = s.val(); render(); }, () => {}));
+});
+
+// ---- Signals group ----
+const TZ = "Asia/Kolkata"; // all session times below are in this time zone
+const SESSIONS = [
+  { id: "S1", name: "Session 1", from: 14, to: 15, max: 5 }, // 2 PM - 3 PM
+  { id: "S2", name: "Session 2", from: 22, to: 23, max: 5 }  // 10 PM - 11 PM
+];
+const h12 = h => `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
+const ist = ts => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(ts).map(x => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, h: (+p.hour) % 24, m: +p.minute };
+};
+const sessOf = ts => { const h = ist(ts).h; return SESSIONS.find(s => h >= s.from && h < s.to) || null; };
+const nextSess = () => {
+  const n = ist(Date.now()), mins = n.h * 60 + n.m, s = SESSIONS.find(x => x.from * 60 > mins);
+  return s ? `${s.name} at ${h12(s.from)} IST` : `${SESSIONS[0].name} tomorrow at ${h12(SESSIONS[0].from)} IST`;
+};
+const tmFmt = ts => { const p = ist(ts); return `${p.date.slice(5)} ${pad(p.h)}:${pad(p.m)}`; };
+const myName = () => { const n = ((auth.currentUser && auth.currentUser.email) || "user").split("@")[0]; return n.slice(0, 3) + "***"; };
+const canChat = () => isPro() && (perm || chatOpen);
+
+function syncGroup() {
+  const pro = isPro();
+  if (pro && !gOn) {
+    gOn = true;
+    gUnsubs.push(D.onValue(D.ref(db, "group/messages"), s => {
+      gmsgs = Object.entries(s.val() || {}).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.ts - b.ts).slice(-200);
+      render();
+    }, e => { gOn = false; $("#gerr").textContent = "Could not load the group: " + e.message; }));
+    gUnsubs.push(D.onValue(D.ref(db, "group/settings/chatOpen"), s => { chatOpen = s.val() === true; render(); }, () => {}));
+  } else if (!pro && gOn) {
+    gUnsubs.forEach(f => f()); gUnsubs = []; gOn = false; gmsgs = []; chatOpen = false;
+  }
+}
+
+$("#gform").onsubmit = async e => {
+  e.preventDefault();
+  if (!canChat()) return;
+  const text = $("#gtxt").value.trim().slice(0, 500);
+  if (!text) return;
+  $("#gerr").textContent = ""; $("#gtxt").value = ""; stick = true;
+  try { await D.push(D.ref(db, "group/messages"), { type: "msg", uid, name: myName(), text, ts: Date.now() }); }
+  catch (err) { $("#gerr").textContent = "Could not send: " + err.message; }
+};
+
+const sigHtml = m => {
+  const up = m.dir === "Up", s = SESSIONS.find(x => x.id === m.session);
+  return `<div class="sig ${up ? "up" : "dn"}"><div class="top"><span class="as">${esc(m.asset)}</span><span class="dr ${up ? "green" : "red"}">${up ? "▲ UP" : "▼ DOWN"}</span></div>
+<div class="meta">${m.entry ? `<span>Entry: ${esc(m.entry)}</span>` : ""}<span>Expiry: ${esc(m.expiry)}</span>${s ? `<span>${esc(s.name)}</span>` : ""}</div>
+${m.note ? `<div class="nt">${esc(m.note)}</div>` : ""}<div class="tm">Signal, ${tmFmt(m.ts)} IST</div></div>`;
+};
+const msgHtml = m => `<div class="gm${m.uid === uid ? " me" : ""}"><div class="who">${m.type === "admin" ? '<span class="adm">Admin</span>' : esc(m.name || "user")}</div>${esc(m.text)}<div class="tm">${tmFmt(m.ts)} IST</div></div>`;
+
+function renderGroup() {
+  $("#gsched").textContent = "Daily signals: " + SESSIONS.map(s => `${h12(s.from)} to ${h12(s.to)}`).join(" and ") + " IST";
+  const cur = sessOf(Date.now()), st = $("#gstat");
+  st.textContent = cur ? `Live now: ${cur.name}` : `Next: ${nextSess()}`;
+  st.className = "gstat" + (cur ? " live" : "");
+  const can = canChat(), tx = $("#gtxt");
+  if (tx.disabled === can) { tx.disabled = !can; $("#gsend").disabled = !can; }
+  tx.placeholder = can ? "Type a message" : "Only the admin can post here. Messaging is off for your account.";
+  const box = $("#gmsgs"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = gmsgs.map(m => m.type === "signal" ? sigHtml(m) : msgHtml(m)).join("")
+    || `<p class="mut">No messages yet. Signals will appear here during the daily sessions.</p>`;
+  if (stick || near) { box.scrollTop = box.scrollHeight; stick = false; }
+}
+setInterval(() => { if (view === "group" && isPro()) renderGroup(); }, 30000);
+
+function setView(v) {
+  view = v; if (v === "group") stick = true;
+  if (v === "dm") { dmStick = true; try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
+  document.querySelectorAll("section").forEach(s => s.hidden = s.id !== "v-" + v);
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  render();
+}
+window.setView = setView;
+$("#nav").onclick = e => e.target.dataset.v && setView(e.target.dataset.v);
+$("#acc").onchange = () => { fillCfg(); render(); };
+const RISK = 2, MAXT = 10, LOSS = RISK * MAXT; // 2% per trade, 10 trades/day, so 20% max daily loss
+const readCfg = () => { cfg.tot = { ...(cfg.tot || {}), [$("#acc").value]: +$("#rB").value || 0 }; };
+const fillCfg = () => {
+  if (document.activeElement !== $("#rB")) $("#rB").value = ((cfg.tot || {})[$("#acc").value]) || "";
+  $("#rBl").textContent = `Total account balance, ${$("#acc").value} ($)`;
+};
+["input", "change"].forEach(ev => $("#dsel").addEventListener(ev, e => { e.stopPropagation(); selDay = e.target.value; render(); }));
+$("#dtoday").onclick = () => { selDay = ""; render(); };
+window.pickDay = k => { selDay = k; render(); window.scrollTo({ top: $("#dsel").offsetTop, behavior: "smooth" }); };
+$("#v-risk").oninput = () => { readCfg(); render(); };
+$("#v-risk").onchange = () => { readCfg(); D.set(D.ref(db, "profiles/" + uid + "/cfg"), { tot: cfg.tot }); };
+$("#prev").onclick = () => { ym.m--; if (ym.m < 0) { ym.m = 11; ym.y--; } render(); };
+$("#next").onclick = () => { ym.m++; if (ym.m > 11) { ym.m = 0; ym.y++; } render(); };
+$("#today").onclick = () => { ym = { y: new Date().getFullYear(), m: new Date().getMonth() }; render(); };
+$("#chip").onclick = () => { dayF = ""; render(); };
+$("#time").value = nowLocal();
+$("#rnote").textContent = `Just enter your total account balance for the account selected at the top (All / Demo / Real). Everything else is calculated automatically: risk per trade ${RISK}%, max ${MAXT} trades a day, max daily loss ${LOSS}%, and payout taken from your latest trade (80% if none).`;
+
+window.goDay = k => { dayF = k; $("#time").value = k + "T12:00"; setView("trades"); };
+window.del = id => confirm("Delete this trade?") && D.remove(D.ref(db, `trades/${uid}/${id}`));
+
+$("#f").onsubmit = async e => {
+  e.preventDefault();
+  const b = $("#save"); b.disabled = true; $("#ferr").textContent = "";
+  try {
+    const file = $("#img").files[0];
+    const t = {
+      time: $("#time").value, asset: $("#asset").value, dir: $("#dir").value, acc: $("#ac").value,
+      amount: +$("#amt").value, payout: +$("#pay").value, result: $("#res").value,
+      emotion: $("#emo").value, strategy: $("#str").value, note: $("#note").value,
+      shot: file ? await upload(file) : ""
+    };
+    await D.push(D.ref(db, "trades/" + uid), t);
+    $("#f").reset(); $("#pay").value = t.payout; $("#ac").value = t.acc; $("#time").value = nowLocal();
+  } catch (err) { $("#ferr").textContent = err.message; }
+  b.disabled = false;
+};
+
+function render() {
+  const a = $("#acc").value, L = trades.filter(t => a === "All" || t.acc === a);
+  const today = nowLocal().slice(0, 10);
+  const td = L.filter(t => t.time.startsWith(today)).reduce((x, t) => x + pnlOf(t), 0);
+  const bal = (cfg.tot || {})[a] || 0;
+  const tn = L.filter(t => t.time.startsWith(today)).length;
+  const pay = (L.length && L[L.length - 1].payout) || 80;
+  const maxLoss = bal * LOSS / 100;
+  const pro = isPro();
+  $("#warn").hidden = !(pro && maxLoss > 0 && -td >= maxLoss);
+  $("#warn").textContent = `Today's loss ${money(td)} has reached the daily limit (${money(-maxLoss)}). Stop trading.`;
+  $("#kBal").textContent = money(bal); $("#sB").textContent = money(bal);
+
+  renderBanner();
+  renderDmBadge();
+  syncGroup();
+  const gate = (view === "risk" || view === "group") && !pro;
+  $("#v-risk").hidden = view !== "risk" || gate;
+  $("#v-group").hidden = view !== "group" || gate;
+  $("#v-pay").hidden = !gate;
+  if (gate) { renderPay(); return; }
+
+  if (view === "cal") renderCal(L);
+  if (view === "trades") renderTrades(L);
+  if (view === "over") renderOver(L);
+  if (view === "risk") { renderRisk(bal, td, tn, pay); renderDay(L, bal, today); }
+  if (view === "group") renderGroup();
+  if (view === "lb") renderLb();
+  if (view === "dm") renderDm();
+}
+
+// ---- Private messages with the admin ----
+const dmUnread = () => !!(dmMeta && dmMeta.userUnread);
+function notifyDm() {
+  try { if (document.hidden && window.Notification && Notification.permission === "granted") new Notification("New reply from admin", { body: "Open the Support tab to read it." }); } catch (e) {}
+}
+function renderDmBadge() {
+  const un = dmUnread() && view !== "dm";
+  $("#dmBdg").hidden = !un;
+  const t = $("#toast");
+  t.hidden = !un;
+  if (un) t.textContent = "💬 New reply from the admin. Tap to read.";
+  document.title = (un ? "(1) " : "") + document.title.replace(/^\(1\) /, "");
+}
+$("#toast").onclick = () => setView("dm");
+function renderDm() {
+  if (dmUnread()) D.update(D.ref(db, "dmmeta/" + uid), { userUnread: false });
+  const box = $("#dmmsgs"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = dmMsgs.map(m => `<div class="gm${m.from === "user" ? " me" : ""}"><div class="who">${m.from === "admin" ? '<span class="adm">Admin</span>' : "You"}</div>${esc(m.text)}<div class="tm">${tmFmt(m.ts)} IST</div></div>`).join("")
+    || `<p class="mut">No messages yet. Write your question or problem below and the admin will reply here.</p>`;
+  if (dmStick || near) { box.scrollTop = box.scrollHeight; dmStick = false; }
+}
+$("#dmform").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("#dmtxt").value.trim().slice(0, 1000);
+  if (!text) return;
+  $("#dmerr").textContent = ""; $("#dmtxt").value = ""; dmStick = true;
+  try {
+    await D.push(D.ref(db, "dm/" + uid), { from: "user", text, ts: Date.now() });
+    await D.update(D.ref(db, "dmmeta/" + uid), { last: text.slice(0, 80), ts: Date.now(), from: "user", adminUnread: true });
+  } catch (err) { $("#dmerr").textContent = "Could not send: " + err.message; }
+};
+
+// ---- Leaderboard / contest ----
+const lbOn = () => !!(lb && lb.settings && lb.settings.on);
+const lbPrize = () => (lb && lb.settings && +lb.settings.prize) || 2000;
+const lbDaysLeft = () => {
+  const e = lb && lb.settings && lb.settings.endsAt; if (!e) return null;
+  return Math.ceil((new Date(e + "T23:59:59") - Date.now()) / 864e5);
+};
+const lbEnd = () => { const e = lb && lb.settings && lb.settings.endsAt; return e ? new Date(e + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "New Year"; };
+function renderBanner() {
+  const b = $("#banner"), d = lbDaysLeft();
+  b.hidden = !(lbOn() && view === "cal" && (d === null || d >= 0));
+  if (b.hidden) return;
+  b.innerHTML = `<div class="t">🏆 <b>Win $${lbPrize().toLocaleString()}!</b> The <b>top 3 traders</b> with the highest profit by ${esc(lbEnd())} win <b>$${lbPrize().toLocaleString()} each</b>. Want to win too? You can start today. Add all your trades in this journal and the best 3 get the prize.${d !== null ? ` <b>${d} day${d === 1 ? "" : "s"} left.</b>` : ""}</div><button onclick="setView('lb')">View leaderboard</button>`;
+}
+function renderLb() {
+  const top = (lb && lb.top) || {}, medals = ["🥇", "🥈", "🥉"], d = lbDaysLeft();
+  $("#lbinfo").innerHTML = lbOn()
+    ? `Top 3 traders with the highest profit by <b>${esc(lbEnd())}</b> win <b>$${lbPrize().toLocaleString()} each</b>.${d !== null ? (d >= 0 ? ` ${d} day${d === 1 ? "" : "s"} left.` : " The contest has ended.") : ""}`
+    : "No contest is running right now.";
+  $("#lbrows").innerHTML = [1, 2, 3].map(i => {
+    const r = top["r" + i];
+    return `<div class="lbrow r${i}"><div class="rk">${medals[i - 1]}</div><div class="nm">${r && r.name ? esc(r.name) : "-"}</div>` +
+      `<div style="text-align:right"><div class="pf ${r && r.profit >= 0 ? "green" : "red"}">${r && r.profit != null ? fmt(+r.profit) : "-"}</div><div class="pz">Prize $${lbPrize().toLocaleString()}</div></div></div>`;
+  }).join("");
+  $("#lbnote").textContent = "Add all your trades in the journal to take part. The leaderboard is updated by the admin" + (top.updated ? ", last update " + new Date(top.updated).toLocaleString() : "") + ".";
+}
+
+function renderPay() {
+  const pending = req && req.status === "pending";
+  const expired = sub && sub.until <= Date.now();
+  $("#paystate").innerHTML =
+    pending ? `<div class="hint">⏳ Your payment is under review. The Risk tab and the Signals Group unlock as soon as it is approved.</div>`
+    : req && req.status === "rejected" ? `<div class="hint red">Your last request was rejected. Please send it again with the correct screenshot.</div>`
+    : expired ? `<div class="hint">Your subscription expired on ${new Date(sub.until).toLocaleDateString()}. Please renew.</div>` : "";
+  $("#payform").hidden = !!pending;
+}
+
+function renderCal(L) {
+  const { y, m } = ym, pre = `${y}-${pad(m + 1)}-`;
+  const mt = L.filter(t => t.time.startsWith(pre)), by = {};
+  mt.forEach(t => { const k = t.time.slice(8, 10); by[k] = (by[k] || 0) + pnlOf(t); });
+  const s = stats(mt), best = Object.values(by).length ? Math.max(...Object.values(by)) : 0;
+  $("#mlabel").textContent = new Date(y, m).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  $("#mpnl").textContent = fmt(s.net); $("#mpnl").className = "big " + (s.net >= 0 ? "green" : "red");
+  $("#kW").textContent = s.rate + "%";
+  $("#kA").textContent = fmt(s.n ? s.net / s.n : 0);
+  $("#kB").textContent = fmt(best);
+  $("#kA").className = (s.net >= 0 ? "green" : "red"); $("#kB").className = best >= 0 ? "green" : "red";
+  let h = '<div class="day e"></div>'.repeat((new Date(y, m, 1).getDay() + 6) % 7);
+  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
+    const k = pad(d), has = k in by, c = has ? (by[k] > 0 ? "w" : by[k] < 0 ? "l" : "") : "";
+    h += `<div class="day ${c}" onclick="goDay('${pre}${k}')">${d}${has ? `<i>${fmt(by[k])}</i>` : ""}</div>`;
+  }
+  $("#grid").innerHTML = h;
+}
+
+function renderTrades(L) {
+  const list = (dayF ? L.filter(t => t.time.startsWith(dayF)) : L).slice().reverse();
+  $("#chip").hidden = !dayF; $("#chip").textContent = dayF + "  ✕";
+  $("#rows").innerHTML = list.map(t => {
+    const p = pnlOf(t);
+    return `<tr><td>${esc(t.time.replace("T", " "))}</td><td>${esc(t.asset)}</td><td>${t.dir}</td><td>${t.acc}</td><td>${money(t.amount)}</td>
+<td class="${t.result === "Win" ? "win" : t.result === "Loss" ? "loss" : ""}">${t.result}</td><td class="${p >= 0 ? "win" : "loss"}">${money(p)}</td>
+<td>${esc(t.emotion)}</td><td>${esc(t.strategy)}</td>
+<td>${esc(t.note)} ${t.shot ? `<a href="${esc(t.shot)}" target="_blank" rel="noopener">screenshot</a>` : ""}</td>
+<td><button class="del" onclick="del('${t.id}')">Delete</button></td></tr>`;
+  }).join("") || `<tr><td colspan="11">No trades yet. Add one using the form above.</td></tr>`;
+}
+
+function renderRisk(bal, td, tn, pay) {
+  const box = $("#riskbody");
+  if (!(bal > 0)) { box.innerHTML = `<div class="card"><p class="mut">Enter your total account balance above to see your risk plan.</p></div>`; return; }
+  const per = bal * RISK / 100, loss = bal * LOSS / 100, win = per * pay / 100;
+  const maxT = MAXT, lost = Math.max(0, -td);
+  const left = Math.max(0, loss - lost), tLeft = Math.max(0, maxT - tn);
+  const lu = Math.min(100, lost / loss * 100), tu = maxT ? Math.min(100, tn / maxT * 100) : 100;
+  const lvl = p => p < 50 ? "g" : p < 80 ? "y" : "r";
+  const col = { g: "#4ade80", y: "#facc15", r: "#f87171" };
+  const item = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  const meter = (label, val, pct, c) => `<div class="mrow"><span>${label}</span><b>${val}</b></div><div class="meter ${c}"><i style="width:${pct}%"></i></div>`;
+  const stop = lu >= 100 || tn >= maxT;
+  const L3 = stop ? "r" : lvl(lu), c = col[L3];
+  const name = stop ? "STOP" : lu < 50 ? "SAFE" : lu < 80 ? "CAUTION" : "DANGER";
+  const msg = lu >= 100 ? "You hit your daily loss limit. Close the app and come back tomorrow."
+    : tn >= maxT ? "You used all your trades for today. Stop here."
+    : lu >= 80 ? `Very close to the limit. Only ${money(left)} more loss allowed today.`
+    : lu >= 50 ? `Half your loss limit is used. Slow down and trade only A+ setups.`
+    : `You are fine. You can still risk ${money(left)} today across ${tLeft} trade${tLeft === 1 ? "" : "s"}.`;
+  // gauge geometry: semicircle, left = 0%, right = 100%
+  const pt = (p, r) => { const t = Math.PI * (1 - p / 100); return [60 + r * Math.cos(t), 60 - r * Math.sin(t)]; };
+  const seg = (p1, p2, color) => { const [x1, y1] = pt(p1, 50), [x2, y2] = pt(p2, 50); return `<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A50 50 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="${color}" stroke-width="12" opacity=".85"/>`; };
+  const [nx, ny] = pt(lu, 38);
+  box.innerHTML = `
+  <div class="card"><h3>Today's risk meter</h3><div class="gwrap">
+    <div class="gauge">
+      <svg viewBox="0 0 120 72">${seg(0, 49.5, col.g)}${seg(50.5, 79.5, col.y)}${seg(80.5, 100, col.r)}
+        <line x1="60" y1="60" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}" stroke="#e6edf5" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="#e6edf5"/></svg>
+      <div class="zones"><span>Safe</span><span>Caution</span><span>Danger</span></div>
+      <div class="stt" style="color:${c}">${name}</div>
+      <div class="gl">${Math.round(lu)}% of daily loss limit used</div>
+    </div>
+    <div class="gside">
+      ${meter("Loss used today", `${money(lost)} of ${money(loss)}`, lu, lvl(lu))}
+      ${meter("Trades taken today", `${tn} of ${maxT}`, tu, lvl(tu))}
+      ${meter("Risk per trade", `${RISK}% of balance (safe up to 5%)`, RISK / 5 * 100, lvl(RISK / 5 * 100))}
+      <div class="hint">${msg}</div>
+    </div></div></div>
+  <div class="card"><h3>Your risk plan</h3><div class="grid">
+    ${item(money(bal), "Total account balance")}
+    ${item(money(per), "Max amount per trade")}
+    ${item(money(loss), "Max loss per day")}
+    ${item(money(win), "Max profit per trade")}
+    ${item(maxT, "Max trades per day")}
+    ${item(money(maxT * per), "Worst-case daily risk")}
+    ${item(MAXT, "Losses to hit daily limit")}
+    ${item(Math.floor(bal / per), "Losses in a row to wipe account")}
+    ${item((10000 / (100 + pay)).toFixed(1) + "%", "Break-even win rate")}
+  </div><p class="mut">Payout used: ${pay}%</p></div>`;
+}
+
+
+function renderDay(L, bal, today) {
+  const day = selDay || today, key = t => t.time.slice(0, 10);
+  const per = bal * RISK / 100, loss = bal * LOSS / 100, maxT = per ? MAXT : 0;
+  const sum = list => {
+    const ps = list.map(pnlOf), net = ps.reduce((a, b) => a + b, 0);
+    const w = list.filter(t => t.result === "Win").length, l = list.filter(t => t.result === "Loss").length, d = list.length - w - l;
+    const inv = list.reduce((a, t) => a + (+t.amount || 0), 0);
+    return { list, ps, net, n: list.length, w, l, d, rate: w + l ? Math.round(w / (w + l) * 100) : 0, inv, best: ps.length ? Math.max(...ps) : 0, worst: ps.length ? Math.min(...ps) : 0 };
+  };
+  const rules = x => {
+    if (!(bal > 0) || !x.n) return [];
+    return [
+      { ok: -x.net <= loss, t: `Stayed within daily loss limit (${money(loss)})` },
+      { ok: x.n <= maxT, t: `Stayed within max trades (${maxT})` },
+      { ok: x.list.every(t => (+t.amount || 0) <= per + 0.005), t: `Every stake within ${money(per)}` },
+      { ok: !x.list.some(t => t.emotion === "FOMO" || t.emotion === "Revenge"), t: "No FOMO or Revenge trades" }
+    ];
+  };
+  const cls = v => v > 0 ? "green" : v < 0 ? "red" : "";
+  const item = (v, l, c = "") => `<div class="stat"><b class="${c}">${v}</b><span>${l}</span></div>`;
+  const group = (list, f) => { const m = {}; list.forEach(t => { const k = (f(t) || "-").trim() || "-"; (m[k] = m[k] || []).push(t); }); return Object.entries(m).map(([k, a]) => ({ k, ...sum(a) })).sort((a, b) => b.net - a.net); };
+
+  const X = sum(L.filter(t => key(t) === day));
+  const R = rules(X), okN = R.filter(r => r.ok).length;
+  const verdict = !X.n ? ["No trades on this day.", ""] : X.net > 0 ? [`Profit day: ${fmt(X.net)}`, "green"] : X.net < 0 ? [`Loss day: ${fmt(X.net)}`, "red"] : ["Break-even day: $0.00", ""];
+  const tips = [];
+  if (X.n) {
+    const rv = X.list.filter(t => t.emotion === "Revenge" || t.emotion === "FOMO");
+    if (rv.length) { const rp = rv.reduce((a, t) => a + pnlOf(t), 0); tips.push(`${rv.length} emotional trade${rv.length > 1 ? "s" : ""} (FOMO/Revenge) made ${money(rp)}. Trade only when calm.`); }
+    if (R.length && !R[0].ok) tips.push("You crossed your daily loss limit. Stop at the limit, even if you feel a win is close.");
+    if (R.length && !R[1].ok) tips.push("Over-trading: you took more trades than your plan allows.");
+    if (R.length && !R[2].ok) tips.push("At least one stake was bigger than your max per trade.");
+    if (X.n >= 4 && X.rate < 50) tips.push(`Win rate was ${X.rate}%. Review your setups before the next session.`);
+    if (!tips.length) tips.push(X.net >= 0 ? "Clean day. You followed your plan, keep repeating it." : "A loss, but you stayed disciplined. That is how accounts survive.");
+  }
+  let h = `<div class="card"><h3>${esc(day)}${day === today ? " (Today)" : ""}</h3><div class="big ${verdict[1]}" style="font-size:26px">${verdict[0]}</div>`;
+  if (X.n) {
+    h += `<div class="grid" style="margin-top:14px">
+      ${item(fmt(X.net), "Net P&amp;L", cls(X.net))}
+      ${bal > 0 ? item(fmt(X.net / bal * 100).replace("$", "") + "%", "Change vs balance", cls(X.net)) : ""}
+      ${item(X.n, "Trades")}
+      ${item(`${X.w} / ${X.l} / ${X.d}`, "Wins / Losses / Draws")}
+      ${item(X.rate + "%", "Win rate")}
+      ${item(fmt(X.best), "Best trade", cls(X.best))}
+      ${item(fmt(X.worst), "Worst trade", cls(X.worst))}
+      ${item(money(X.inv), "Total amount traded")}
+      ${item(money(X.inv / X.n), "Average stake")}
+    </div>`;
+    if (R.length) {
+      const sc = okN / R.length * 100, c = sc === 100 ? "g" : sc >= 50 ? "y" : "r";
+      h += `<h3 style="margin-top:18px">Discipline check</h3><div class="mrow"><span>Rules followed</span><b>${okN} of ${R.length}</b></div><div class="meter ${c}"><i style="width:${sc}%"></i></div>`
+        + R.map(r => `<div class="mut" style="margin:4px 0"><span class="${r.ok ? "green" : "red"}">${r.ok ? "✔" : "✘"}</span> ${r.t}</div>`).join("");
+    } else h += `<p class="mut">Enter your total account balance above to get the discipline check.</p>`;
+    h += `<div class="hint">${tips.join("<br>")}</div>`;
+    const tbl = (title, g) => `<h3 style="margin-top:18px">${title}</h3><div class="scroll"><table><thead><tr><th></th><th>Trades</th><th>Win rate</th><th>P&amp;L</th></tr></thead><tbody>${g.map(x => `<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.rate}%</td><td class="${x.net >= 0 ? "win" : "loss"}">${fmt(x.net)}</td></tr>`).join("")}</tbody></table></div>`;
+    h += tbl("By emotion", group(X.list, t => t.emotion)) + tbl("By strategy", group(X.list, t => t.strategy)) + tbl("By asset", group(X.list, t => t.asset));
+    h += `<h3 style="margin-top:18px">Trades of the day</h3><div class="scroll"><table><thead><tr><th>Time</th><th>Asset</th><th>Dir</th><th>Amount</th><th>Result</th><th>P&amp;L</th></tr></thead><tbody>${X.list.map(t => { const p = pnlOf(t); return `<tr><td>${esc(t.time.slice(11))}</td><td>${esc(t.asset)}</td><td>${t.dir}</td><td>${money(t.amount)}</td><td class="${t.result === "Win" ? "win" : t.result === "Loss" ? "loss" : ""}">${t.result}</td><td class="${p >= 0 ? "win" : "loss"}">${fmt(p)}</td></tr>`; }).join("")}</tbody></table></div>`;
+  }
+  h += `</div>`;
+
+  // day-by-day history
+  const days = [...new Set(L.map(key))].sort().reverse();
+  const all = days.map(d => ({ d, ...sum(L.filter(t => key(t) === d)) }));
+  const g30 = all.slice(0, 30), green = g30.filter(x => x.net > 0).length, red = g30.filter(x => x.net < 0).length;
+  h += `<div class="card"><h3>Day-by-day</h3>`;
+  if (all.length) {
+    h += `<p class="mut">Last ${g30.length} trading days: <span class="green">${green} green</span>, <span class="red">${red} red</span>, net <b class="${cls(g30.reduce((a, x) => a + x.net, 0))}">${fmt(g30.reduce((a, x) => a + x.net, 0))}</b></p>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>Trades</th><th>W / L</th><th>Win rate</th><th>P&amp;L</th><th>Rules</th></tr></thead><tbody>${g30.map(x => {
+      const r = rules(x), ok = r.filter(q => q.ok).length;
+      return `<tr onclick="pickDay('${x.d}')" style="cursor:pointer${x.d === day ? ";background:#12281c" : ""}"><td>${x.d}${x.d === today ? " (Today)" : ""}</td><td>${x.n}</td><td>${x.w} / ${x.l}</td><td>${x.rate}%</td><td class="${x.net >= 0 ? "win" : "loss"}">${fmt(x.net)}</td><td>${r.length ? `<span class="${ok === r.length ? "green" : "red"}">${ok}/${r.length}</span>` : "-"}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+  } else h += `<p class="mut">No trades yet. Add trades in the Trades tab and your daily summaries will appear here.</p>`;
+  h += `</div>`;
+  $("#dsel").value = day;
+  $("#daybody").innerHTML = h;
+}
+
+function renderOver(L) {
+  const s = stats(L);
+  $("#sN").textContent = s.n; $("#sR").textContent = s.rate + "%";
+  $("#sP").textContent = money(s.net); $("#sP").className = s.net >= 0 ? "win" : "loss";
+  let k = 0, last = "";
+  for (const t of L) { if (t.result === "Draw") continue; if (t.result === last) k++; else { last = t.result; k = 1; } }
+  $("#sS").textContent = k ? k + (last === "Win" ? " W" : " L") : "0";
+  let bal = 0;
+  const pts = L.map(t => bal += pnlOf(t));
+  if (chart) chart.destroy();
+  chart = new Chart($("#chart"), {
+    type: "line",
+    data: { labels: L.map((t, i) => i + 1), datasets: [{ data: pts, borderColor: "#4ade80", backgroundColor: "#4ade8022", fill: true, tension: .25, pointRadius: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#8a94b2" } }, y: { ticks: { color: "#8a94b2" }, grid: { color: "#232c47" } } } }
+  });
+}
+</script>
+</body>
+</html>
